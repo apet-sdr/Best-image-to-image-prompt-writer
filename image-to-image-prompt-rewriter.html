@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image-to-Image Prompt Rewriter</title>
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --card: #1a1a24;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --muted: #8888a0;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --success: #22c55e;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 36px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .field {
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    label span.icon-small {
+      font-size: 16px;
+    }
+
+    textarea {
+      width: 100%;
+      background: #12121a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 110px;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: #55556a;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .output-section {
+      margin-top: 32px;
+      display: none;
+    }
+
+    .output-section.visible {
+      display: block;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .output-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .output-box {
+      background: #12121a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      max-height: 320px;
+      overflow-y: auto;
+      color: #d0d0e0;
+      line-height: 1.55;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .action-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .action-btn:hover {
+      background: #222230;
+      border-color: #3a3a50;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1f1f2e;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 100;
+      border: 1px solid var(--border);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .how-to {
+      margin-top: 36px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .how-to strong {
+      color: #b0b0c8;
+    }
+
+    .how-to ol {
+      margin: 10px 0 0 18px;
+    }
+
+    .how-to li {
+      margin-bottom: 6px;
+    }
+
+    .thinking {
+      display: none;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    .thinking.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="icon">✨🪄</div>
+      <h1>Image-to-Image Prompt Rewriter</h1>
+      <p class="subtitle">Works completely offline • No API needed</p>
+    </div>
+
+    <div class="field">
+      <label>
+        <span class="icon-small">✏️</span>
+        Paste your original prompt here
+      </label>
+      <textarea id="originalPrompt" placeholder="e.g., portrait of a woman, studio lighting, soft background, realistic..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>
+        <span class="icon-small">🖼️</span>
+        Optional: describe the source image or what to keep
+      </label>
+      <textarea id="sourceDesc" placeholder="e.g., natural skin texture, soft window light, muted colors, keep realistic details" style="min-height: 80px;"></textarea>
+    </div>
+
+    <button class="btn" id="rewriteBtn" onclick="rewritePrompt()">
+      ✨ Rewrite Prompt
+    </button>
+
+    <div class="thinking" id="thinking">Rewriting prompt…</div>
+
+    <div class="output-section" id="outputSection">
+      <div class="output-header">
+        <div class="output-title">
+          <span>✨</span> Rewritten Prompt
+        </div>
+        <span class="badge" id="statusBadge">Generated</span>
+      </div>
+      <div class="output-box" id="outputBox"></div>
+      <div class="actions">
+        <button class="action-btn" onclick="copyToClipboard()">
+          📋 Copy
+        </button>
+        <button class="action-btn" onclick="resetForm()">
+          ↺ Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="how-to">
+      <strong>How to use:</strong>
+      <ol>
+        <li>Paste your rough prompt above (and optional notes about the source image).</li>
+        <li>Click <strong>Rewrite Prompt</strong> — the app rewrites it instantly.</li>
+        <li>Copy the result and paste it into any image generator.</li>
+      </ol>
+    </div>
+
+    <div class="how-to" style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 24px;">
+      <strong>Tool compatibility notes:</strong>
+      <ul style="margin: 10px 0 0 18px; padding: 0;">
+        <li style="margin-bottom: 8px;">
+          <strong>Midjourney, DALL·E, Leonardo, Adobe Firefly, and most mainstream tools</strong> — they heavily filter or refuse explicit cum/facial content and realistic adult poses.
+        </li>
+        <li style="margin-bottom: 8px;">
+          <strong>Pure anime-focused tools</strong> (unless you force a photoreal model).
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    // ---------- Pure client-side Image-to-Image Prompt Rewriter ----------
+
+    function cleanText(str) {
+      return str
+        .replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"')
+        .replace(/[‘’]/g, "'")
+        .trim();
+    }
+
+    function hasAny(text, words) {
+      const lower = text.toLowerCase();
+      return words.some(w => lower.includes(w));
+    }
+
+    function extractSubject(prompt) {
+      // Simple heuristic: take the first meaningful chunk before common separators
+      let p = prompt.toLowerCase();
+      const stopWords = [' with ', ' in ', ' on ', ' at ', ' under ', ' against ', ' wearing ', ' holding ', ',', '.', '!', '?'];
+      let end = prompt.length;
+      for (const s of stopWords) {
+        const idx = p.indexOf(s);
+        if (idx > 8 && idx < end) end = idx;
+      }
+      let subject = prompt.slice(0, end).trim();
+      if (subject.length < 4) subject = prompt.split(/[,.]/)[0].trim();
+      return subject || 'the subject';
+    }
+
+    function detectStyle(prompt) {
+      const p = prompt.toLowerCase();
+      if (hasAny(p, ['photorealistic', 'photo realistic', 'realistic', 'photograph', 'photo'])) return 'photorealistic';
+      if (hasAny(p, ['cinematic', 'film still', 'movie'])) return 'cinematic';
+      if (hasAny(p, ['anime', 'manga'])) return 'anime';
+      if (hasAny(p, ['illustration', 'digital art', 'concept art'])) return 'digital illustration';
+      if (hasAny(p, ['oil painting', 'painting', 'watercolor'])) return 'painting';
+      if (hasAny(p, ['3d', 'octane', 'unreal engine', 'cgi'])) return '3D render';
+      return null;
+    }
+
+    function detectLighting(prompt) {
+      const p = prompt.toLowerCase();
+      if (hasAny(p, ['soft light', 'soft lighting', 'diffused', 'window light'])) return 'soft natural lighting';
+      if (hasAny(p, ['studio lighting', 'studio light', 'softbox'])) return 'professional studio lighting';
+      if (hasAny(p, ['golden hour', 'sunset', 'sunrise', 'warm light'])) return 'golden hour lighting';
+      if (hasAny(p, ['dramatic lighting', 'chiaroscuro', 'rim light', 'backlit'])) return 'dramatic lighting with rim light';
+      if (hasAny(p, ['neon', 'cyberpunk', 'night'])) return 'neon-lit atmosphere';
+      return null;
+    }
+
+    // Helper: pick random item from array
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Helper: shuffle array
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildIdentityLocks(source) {
+      const faceOptions = [
+        'same face',
+        'same face and facial features',
+        'identical face',
+        'preserving the exact face'
+      ];
+      const poseOptions = [
+        'same pose',
+        'same body pose',
+        'matching pose',
+        'identical pose and posture'
+      ];
+      const clothingOptions = [
+        'same clothing',
+        'same outfit',
+        'identical clothing',
+        'same clothes and style'
+      ];
+      const compositionOptions = [
+        'same composition',
+        'same framing and composition',
+        'matching composition',
+        'same camera angle and framing'
+      ];
+
+      if (!source) {
+        return [
+          pick(faceOptions),
+          pick(poseOptions),
+          'same body proportions',
+          pick(clothingOptions),
+          pick(compositionOptions)
+        ].join(', ');
+      }
+
+      const s = source.toLowerCase();
+      const locks = [];
+
+      if (hasAny(s, ['face', 'facial', 'expression', 'eyes', 'skin'])) {
+        locks.push(pick(['same face and facial features', 'identical face', 'preserving facial details']));
+      }
+      if (hasAny(s, ['pose', 'posture', 'position', 'sitting', 'standing'])) {
+        locks.push(pick(poseOptions));
+      }
+      if (hasAny(s, ['clothing', 'outfit', 'dress', 'shirt', 'clothes', 'wearing'])) {
+        locks.push(pick(clothingOptions));
+      }
+      if (hasAny(s, ['hair', 'hairstyle'])) {
+        locks.push(pick(['same hairstyle', 'identical hair', 'same hair']));
+      }
+      if (hasAny(s, ['body', 'figure', 'proportions'])) {
+        locks.push('same body proportions');
+      }
+      if (hasAny(s, ['composition', 'framing', 'camera', 'angle', 'shot'])) {
+        locks.push(pick(compositionOptions));
+      }
+      if (hasAny(s, ['background', 'setting', 'environment'])) {
+        locks.push(pick(['similar background', 'matching background', 'same environment']));
+      }
+
+      // Always ensure core locks
+      if (!locks.some(l => l.includes('face'))) locks.unshift(pick(faceOptions));
+      if (!locks.some(l => l.includes('pose'))) locks.push(pick(poseOptions));
+      if (!locks.some(l => l.includes('clothing') || l.includes('outfit') || l.includes('clothes'))) {
+        locks.push(pick(clothingOptions));
+      }
+
+      return shuffle(locks).join(', ');
+    }
+
+    function addQualityBoosters(style) {
+      const commonPool = [
+        'highly detailed',
+        'sharp focus',
+        'intricate details',
+        'professional quality',
+        'masterpiece',
+        'best quality',
+        'ultra detailed',
+        'crisp details'
+      ];
+
+      let stylePool = [];
+
+      if (style === 'photorealistic') {
+        stylePool = [
+          'photorealistic',
+          'natural skin texture',
+          'visible pores',
+          'realistic lighting',
+          '8k resolution',
+          'shot on 85mm lens',
+          'natural skin details',
+          'lifelike texture',
+          'studio quality photo'
+        ];
+      } else if (style === 'cinematic') {
+        stylePool = [
+          'cinematic lighting',
+          'film grain',
+          'anamorphic',
+          'shallow depth of field',
+          'color graded',
+          'movie still',
+          'cinematic composition',
+          'dramatic atmosphere'
+        ];
+      } else if (style === 'anime') {
+        stylePool = [
+          'anime style',
+          'clean lines',
+          'vibrant colors',
+          'detailed eyes',
+          'studio quality',
+          'anime key visual',
+          'sharp linework'
+        ];
+      } else if (style === '3D render') {
+        stylePool = [
+          'octane render',
+          'unreal engine 5',
+          'ray tracing',
+          'global illumination',
+          'highly detailed materials',
+          '3d render',
+          'physically based rendering'
+        ];
+      } else {
+        stylePool = [
+          'highly detailed',
+          'masterpiece',
+          'best quality',
+          'sharp focus',
+          'intricate details',
+          'professional'
+        ];
+      }
+
+      // Mix style-specific + common, then pick a random subset
+      const combined = shuffle([...new Set([...stylePool, ...commonPool])]);
+      const count = 4 + Math.floor(Math.random() * 4); // 4 to 7 boosters
+      return combined.slice(0, count);
+    }
+
+    function removeWeakWords(prompt) {
+      return prompt
+        .replace(/\b(very|really|quite|just|some|nice|good|beautiful|amazing|stunning|gorgeous)\b/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    function rewritePrompt() {
+      const originalRaw = document.getElementById('originalPrompt').value;
+      const sourceRaw = document.getElementById('sourceDesc').value;
+
+      const original = cleanText(originalRaw);
+      const source = cleanText(sourceRaw);
+
+      if (!original) {
+        showToast('Please enter an original prompt first');
+        return;
+      }
+
+      // Show thinking state
+      const btn = document.getElementById('rewriteBtn');
+      const thinking = document.getElementById('thinking');
+      btn.disabled = true;
+      thinking.classList.add('visible');
+      document.getElementById('outputSection').classList.remove('visible');
+
+      // Simulate a short "thinking" delay
+      setTimeout(() => {
+        const style = detectStyle(original);
+        const lighting = detectLighting(original) || detectLighting(source);
+        const identity = buildIdentityLocks(source);
+        const boosters = addQualityBoosters(style);
+
+        // Clean the original of weak words
+        let cleaned = removeWeakWords(original);
+
+        // Build the final rewritten prompt with variation
+        let parts = [];
+
+        // 1. Identity locks + cleaned prompt (sometimes reverse order for variety)
+        if (Math.random() > 0.35) {
+          parts.push(`${identity}, ${cleaned}`);
+        } else {
+          parts.push(`${cleaned}, ${identity}`);
+        }
+
+        // 2. Lighting (sometimes)
+        if (lighting && !cleaned.toLowerCase().includes(lighting.split(' ')[0]) && Math.random() > 0.25) {
+          parts.push(lighting);
+        }
+
+        // 3. Style (sometimes)
+        if (style && !cleaned.toLowerCase().includes(style) && Math.random() > 0.3) {
+          parts.push(style);
+        }
+
+        // 4. Quality boosters
+        const existing = (cleaned + ' ' + (lighting || '') + ' ' + (style || '')).toLowerCase();
+        const uniqueBoosters = boosters.filter(b => !existing.includes(b.toLowerCase()));
+        if (uniqueBoosters.length > 0) {
+          parts.push(shuffle(uniqueBoosters).join(', '));
+        }
+
+        // 5. Source notes (sometimes with different phrasing)
+        if (source) {
+          const preservePhrases = [
+            `preserving: ${source}`,
+            `keeping: ${source}`,
+            `maintaining ${source}`,
+            `with ${source}`
+          ];
+          parts.push(pick(preservePhrases));
+        }
+
+        // Occasionally add a subtle extra camera/quality term
+        if (Math.random() > 0.6) {
+          const extras = [
+            'shallow depth of field',
+            'natural color grading',
+            'soft bokeh',
+            'detailed textures',
+            'high resolution',
+            'clean composition'
+          ];
+          const extra = pick(extras);
+          if (!parts.join(' ').toLowerCase().includes(extra.split(' ')[0])) {
+            parts.push(extra);
+          }
+        }
+
+        let finalPrompt = parts.join(', ')
+          .replace(/, ,/g, ',')
+          .replace(/\s+,/g, ',')
+          .replace(/,\s*$/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        // Capitalize first letter
+        finalPrompt = finalPrompt.charAt(0).toUpperCase() + finalPrompt.slice(1);
+
+        // Show result
+        document.getElementById('outputBox').textContent = finalPrompt;
+        document.getElementById('outputSection').classList.add('visible');
+        document.getElementById('statusBadge').textContent = 'Generated';
+        thinking.classList.remove('visible');
+        btn.disabled = false;
+
+        document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 400 + Math.random() * 500);
+    }
+
+    function copyToClipboard() {
+      const text = document.getElementById('outputBox').textContent;
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to clipboard!');
+      }).catch(() => {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Copied to clipboard!');
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('originalPrompt').value = '';
+      document.getElementById('sourceDesc').value = '';
+      document.getElementById('outputSection').classList.remove('visible');
+      document.getElementById('outputBox').textContent = '';
+      document.getElementById('thinking').classList.remove('visible');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Ctrl/Cmd + Enter to rewrite
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        rewritePrompt();
+      }
+    });
+  </script>
+</body>
+</html>
